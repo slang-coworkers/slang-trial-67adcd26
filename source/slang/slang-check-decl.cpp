@@ -11692,6 +11692,17 @@ void SemanticsDeclBodyVisitor::visitEnumDecl(EnumDecl* decl)
         {
             // This tag has no initializer, so it should use
             // the default tag value we are tracking.
+            //
+            // The derived value can fall outside the range of the enum's tag
+            // type (e.g. when one more than the previous case's value does
+            // not fit); diagnose that instead of silently wrapping around.
+            if (!isIntValueInRangeOfType(defaultTag, tagType))
+            {
+                getSink()->diagnose(Diagnostics::EnumTagValueOverflow{
+                    .value = defaultTag,
+                    .tagType = tagType,
+                    .caseDecl = caseDecl});
+            }
             IntegerLiteralExpr* tagValExpr = m_astBuilder->create<IntegerLiteralExpr>();
             tagValExpr->loc = caseDecl->loc;
             tagValExpr->type = QualType(tagType);
